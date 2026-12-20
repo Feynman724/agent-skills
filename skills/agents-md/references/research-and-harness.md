@@ -13,13 +13,19 @@ Use these templates for long-horizon scientific/ML exploration and for repositor
 
 **Design rule**: `AGENTS.md` holds only the **stable meta-map, read-on-start pointer chain, epistemic rigor rules, and compute boundaries**. All dynamic hypotheses, priorities, and phase progress live in `STATE.md`.
 
+**State handoff between sessions**:
+- If the repo already keeps a results index or an open-questions file, use those instead of adding `STATE.md`; two state files drift apart.
+- Commit with descriptive messages. Git history plus a short progress file is what lets a fresh session catch up ([Anthropic, long-running agents](https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents)).
+- For checklists that agents tick off, prefer JSON with a status field: the same post found models less likely to rewrite JSON than Markdown.
+- Update the state file in the same change that makes it outdated.
+
 ```markdown
 # AGENTS.md — Project Entry Map
 
 Goal: <One sentence stating the ultimate research objective and fixed premise; no dynamic directions here.>
 
 ## Read First (Strict Order on New Sessions)
-0. `STATE.md`: single-page current state, valid foundations, next priorities, and closed routes (all mutable direction lives here).
+0. `git log --oneline -20`, then `STATE.md`: single-page current state, valid foundations, next priorities, and closed routes (all mutable direction lives here).
 1. `docs/index.md`: one line per research note with conclusion, evidence grade, and supersession status.
 2. `docs/open_questions.md`: exact current gaps and pending experiments.
 3. Before launching remote compute jobs, read `docs/compute-guide.md`.
@@ -65,7 +71,12 @@ Goal: <One sentence stating the ultimate research objective and fixed premise; n
 
 **Mandatory architecture: Dual-Repo / Dual-Sandbox Isolation**
 - **Repo 1 (Meta / Design Repo)**: owns harness source code, unit tests, trace analysis, and architecture iterations.
-- **Repo 2 (Execution / Benchmark Sandbox)**: isolated directory or worktree containing only the exported thin harness, the benchmark task, and raw trace outputs.
+- **Repo 2 (Execution / Benchmark Sandbox)**: isolated directory containing only the exported thin harness, the benchmark task, and raw trace outputs. Use a sibling of Repo 1, never a subdirectory of it.
+
+**Instruction-file leakage checks** (run before the first benchmark):
+- Agents load instruction files from parent directories. Confirm no `AGENTS.md`, `CLAUDE.md`, or `GEMINI.md` sits in any directory above the sandbox, including the folder that holds both repos.
+- User-level files (`~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md`, `~/.gemini/GEMINI.md`) also reach benchmark agents unless the launch flags exclude them.
+- Name benchmark prompts `task.md` or `description.md` in Repo 1, so the design agent does not load them as its own instructions.
 
 ### Repo 1 Template: Harness Design & Analysis Repo (`<project>/AGENTS.md`)
 

@@ -6,7 +6,7 @@ Read this reference when tightening an existing `AGENTS.md` / `CLAUDE.md`, clean
 
 ## 1. Cold-Start Surgery (Fixing Auto-Generated `/init` Drafts)
 
-Auto-generated context files typically bloat to 300–600 lines of repo narration that hurts accuracy and inflates inference cost. Apply a **70% cut** before committing:
+Auto-generated context files typically bloat to 300–600 lines of repo narration that inflates inference cost without helping the agent. Apply a **70% cut** before committing:
 
 1. **Delete repo narration**: remove prose summaries of folders, tech-stack explanations of standard frameworks, and copies of `package.json` / `pyproject.toml` scripts that are already obvious.
 2. **Delete style prose**: move formatting, naming, and import rules into linter configs (`ruff`, `eslint`, `prettier`, `biome`, `rustfmt`).
@@ -25,7 +25,7 @@ When an agent makes a repeatable mistake during a session, route the fix using t
 | Agent ran a destructive or forbidden command | **Hook / `permissions.deny` / Git hook** | Blocked `git push --force`, blocked `.env` reads |
 | Agent violated formatting or lint conventions | **Linter / Formatter + CI check** | Unused imports, quote style, type annotations |
 | Agent skipped steps in a multi-step procedure | **`SKILL.md` / custom command** | Release checklist, DB migration workflow |
-| Agent broke a convention local to one module | **Nested `AGENTS.md` or `.claude/rules/`** | `services/billing/` stores money in integer cents |
+| Agent broke a convention local to one module | **Nested `AGENTS.md` (+ `CLAUDE.md` shim) or `.claude/rules/`** | `services/billing/` stores money in integer cents |
 | Agent misguessed a repo-wide command, version quirk, or recurring trap | **Add 1–2 concise lines to root `AGENTS.md`** | *"Run tests via `uv run pytest -m 'not slow'`"* |
 
 ---
@@ -36,20 +36,35 @@ Without active pruning, instruction files accumulate **sediment** — stale over
 
 1. **Line-budget check**: root `AGENTS.md` > 150 lines (> 100 for monorepos)? Push branch-specific details behind `docs/` pointers.
 2. **Override collapse**: if a later bullet overrides an earlier ruling (*"2026-12-05 override: ignore rule above"*), delete the obsolete rule and keep only the live truth.
-3. **Dead-pointer check**: confirm every referenced file path and CLI command still exists and executes cleanly.
+3. **Staleness check**: confirm every referenced file path and CLI command still exists and executes cleanly, and move any status, count, or "currently doing X" line out to the state file. Agents act on stale lines as if they were true.
 4. **Model-upgrade ablation**: after upgrading to a stronger frontier model, drop crutch instructions that the newer model already satisfies by default; validate empirically by running real tasks without them.
 
 ---
 
-## 4. Cross-Tool Compatibility Matrix
+## 4. Cross-Tool Loading Behavior
 
-Keep **`AGENTS.md`** as the single source of truth to avoid split-brain drift across editors and CLIs:
+Keep **`AGENTS.md`** as the single source of truth. Tools discover it differently, and a wrong assumption fails silently. Claude Code, Codex, and Gemini CLI rows were checked against vendor docs on 2026-12-21; re-check when a tool changes.
 
-| File / Mechanism | Supported By | Role |
+| Tool | Reads by default | Details that matter |
 | --- | --- | --- |
-| `AGENTS.md` (root & nested) | OpenAI Codex, GitHub Copilot, Cursor, Windsurf, Gemini CLI, Antigravity, newer Claude Code | Canonical cross-tool project map and invariants |
-| `CLAUDE.md` containing `@AGENTS.md` | Claude Code | Zero-drift bridge shim (+ optional Claude-only overrides below `@AGENTS.md`). Note: `@import` eagerly loads the target into context — use it for organization/bridging, not token savings |
-| `ln -s AGENTS.md CLAUDE.md` | macOS / Linux repos | Alternative zero-drift bridge (avoid on Windows repos without symlink support; prefer `@AGENTS.md`) |
-| `CLAUDE.local.md` (gitignored) | Claude Code | Personal machine-specific overrides kept out of shared git history |
-| `.claude/rules/*.md` | Claude Code | Path-scoped modular rules loaded only when matching `paths` globs are touched |
-| Auto-Memory (`MEMORY.md`) | Claude Code | Agent-authored session learnings (distinct from human-authored `AGENTS.md` contracts) |
+| **Codex** | `AGENTS.md` | Concatenates one file per directory from the Git root down to the working directory; later (nearer) files win. `AGENTS.override.md` replaces `AGENTS.md` in its directory. Stops adding files at `project_doc_max_bytes` (32 KiB combined by default), so the nearest, most specific files are lost first |
+| **Claude Code** | `CLAUDE.md` | Reads `AGENTS.md` directly only on v2.1.277+ and only when no `CLAUDE.md`, `.claude/CLAUDE.md`, or `CLAUDE.local.md` exists in the working directory or above. Never reads `AGENTS.override.md`. Loads subdirectory files when it touches a file there |
+| **Gemini CLI** | `GEMINI.md` | Set `context.fileName` to a list that includes `AGENTS.md` in `settings.json` |
+| **Others** (Cursor, Copilot, Windsurf, Antigravity) | Check current docs | Confirm by asking the agent which instruction files are active |
+
+### Claude Code traps
+
+1. **Root shim hides nested files.** Once a root `CLAUDE.md` exists, a nested `AGENTS.md` is no longer loaded on its own. Put a `CLAUDE.md` containing `@AGENTS.md` beside each nested `AGENTS.md`.
+2. **`CLAUDE.local.md` alone hides `AGENTS.md`.** In a repo with no `CLAUDE.md`, adding a personal `CLAUDE.local.md` stops `AGENTS.md` from loading. Add the shim, or set *Project instructions* to `claude-md-and-agents-md` in `/config`.
+3. **Prose is not an import.** "See AGENTS.md" loads nothing until the agent opens the file; write `@AGENTS.md`.
+4. **Imports do not save context.** `@path` loads eagerly, resolves relative to the importing file, and nests at most four hops. To save context, use nested files or path-scoped rules.
+
+### Mechanisms
+
+| File / Mechanism | Role |
+| --- | --- |
+| `CLAUDE.md` containing `@AGENTS.md` | Preferred bridge; Claude-only instructions go below the import |
+| `ln -s AGENTS.md CLAUDE.md` | Alternative when there is no Claude-only content. Claude's Edit/Write tools refuse to write through the link, and Windows clones may not create it |
+| `CLAUDE.local.md` (gitignored) | Personal, machine-specific overrides; exists only in the worktree where it was created |
+| `.claude/rules/*.md` with `paths:` | Loads only when matching files are touched. Without `paths:`, a rule loads every session |
+| Auto memory (`MEMORY.md`) | Personal preferences and agent learnings. Project facts belong in the repo |

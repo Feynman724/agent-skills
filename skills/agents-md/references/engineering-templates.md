@@ -43,7 +43,7 @@ Adapt the matching template to the repository's primary language and verified to
 
 ## Archetype B: Monorepo / Multi-Stack Repository
 
-**Priorities**: keep root `AGENTS.md` **≤ 100 lines** as a pure router; put stack-specific rules inside nested `<pkg>/AGENTS.md` or `.claude/rules/` path-scoped files; include a compact passive docs index (Vercel pattern) for rapidly changing or non-obvious internal/framework docs.
+**Priorities**: keep root `AGENTS.md` **≤ 100 lines** as a pure router; put stack-specific rules inside nested `<pkg>/AGENTS.md` (each with a `CLAUDE.md` shim containing `@AGENTS.md`, or Claude Code will not load it) or `.claude/rules/` path-scoped files; include a compact passive docs index (Vercel pattern) for rapidly changing or non-obvious internal/framework docs.
 
 ```markdown
 # AGENTS.md

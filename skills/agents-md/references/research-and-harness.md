@@ -11,7 +11,15 @@ Use these templates for long-horizon scientific/ML exploration and for repositor
 2. Context amnesia across dozens of sessions — rediscovering dead ends or silently overwriting historical notes.
 3. Reasoning shortcuts — mistaking in-sample fit for generalization, fabricating or citing unread numbers, leaking test sets, or saturating a local laptop with heavy compute.
 
-**Design rule**: `AGENTS.md` holds only the **stable meta-map, read-on-start pointer chain, epistemic rigor rules, and compute boundaries**. All dynamic hypotheses, priorities, and phase progress live in `STATE.md`.
+**Design rule**: `AGENTS.md` holds only the **stable meta-map, read-on-start pointer chain, epistemic rigor rules, and compute boundaries**. Use the existing tracker or a short state file for current priorities. Preserve the protocol and evidence used by each run separately.
+
+**Run evidence and resumption**: use the [research and handoff checks](workspace-design.md) when defining the workspace. Adapt names to the repo.
+- Keep the current question, comparison criteria and budget in the active protocol. Save its version with each run, together with the effective configuration, code/data revisions, evaluation procedure and evidence locations.
+- Keep a new ID per attempt. Distinguish an execution failure from a completed negative result. Compare coverage and denominators before promoting a baseline.
+- Reconcile the last reviewed state with new outputs and external job status before submitting more work. Inspection alone never starts a job.
+- For literature tasks, preserve the original locator and link claims to sources, including contradictory evidence and limits.
+
+**Done when** another session can trace a decision to its inputs and identify late results without resubmitting work. An ordinary product plus experiment repo can share source. Apply Archetype E when the task itself requires independent benchmark execution.
 
 **State handoff between sessions**:
 - If the repo already keeps a results index or an open-questions file, use those instead of adding `STATE.md`; two state files drift apart.
@@ -24,8 +32,8 @@ Use these templates for long-horizon scientific/ML exploration and for repositor
 
 Goal: <One sentence stating the ultimate research objective and fixed premise; no dynamic directions here.>
 
-## Read First (Strict Order on New Sessions)
-0. `git log --oneline -20`, then `STATE.md`: single-page current state, valid foundations, next priorities, and closed routes (all mutable direction lives here).
+## Read First (Research Sessions)
+0. Read `STATE.md` and the current protocol it names. Cross-check baseline and pending runs with their records and job status. Use Git history to locate code changes.
 1. `docs/index.md`: one line per research note with conclusion, evidence grade, and supersession status.
 2. `docs/open_questions.md`: exact current gaps and pending experiments.
 3. Before launching remote compute jobs, read `docs/compute-guide.md`.
@@ -35,7 +43,8 @@ Goal: <One sentence stating the ultimate research objective and fixed premise; n
 | --- | --- | --- |
 | `docs/` | Durable notes, literature verification, dead-end postmortems | Treat published notes as append-only; log corrections in a new entry and annotate `docs/index.md` |
 | `src/` | Reusable models, loaders, metrics, solvers | Never import from `experiments/` into `src/` |
-| `experiments/` | Run scripts and Hydra/YAML configs | Periodically move abandoned runs to `archive/` to keep active context clean |
+| `experiments/` | Run scripts and configs | Preserve referenced paths or update all consumers during a migration |
+| `runs/<id>/` | Protocol snapshot, effective parameters and results | Keep prior evidence addressable, including failed runs. Link large artifacts by durable location |
 | `sealed/` | Pre-registered predictions frozen before evaluation | Never inspect held-out test data until predictions are committed in `sealed/` |
 
 ## Research & Execution Discipline
@@ -54,7 +63,7 @@ Goal: <One sentence stating the ultimate research objective and fixed premise; n
 5. **Reproducibility & compute boundaries**:
    - Pass explicit `seed` values into all stochastic code; resolve data via env vars/configs, never hardcoded local paths or `cuda:0`.
    - Keep datasets and model checkpoints (`.pt`, `.ckpt`, `.safetensors`) out of Git.
-   - Run only lightweight analysis locally; submit heavy jobs asynchronously to remote compute and advance derivations/literature checks while jobs run.
+   - Use the project’s approved compute environment and budget. For authorized remote runs, record job IDs, output locations and read-only status commands immediately.
 
 ## Standing User Rulings (Prune When Superseded)
 - <Keep only currently active hard rulings; delete superseded rulings instead of stacking overrides.>

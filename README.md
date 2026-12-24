@@ -20,19 +20,43 @@ npx skills add Feynman724/agent-skills --skill agents-md -g
 
 | Skill | Path | Description |
 | --- | --- | --- |
-| **`agents-md`** | [`skills/agents-md/SKILL.md`](skills/agents-md/SKILL.md) | Author, audit, refactor, and prune `AGENTS.md` / `CLAUDE.md` files across 5 project archetypes (App/Fullstack, Monorepo, Library/SDK/CLI, Long-Horizon Research/AI4Science, and Dual-Repo Multi-Agent Harnesses). |
+| **`agents-md`** | [`skills/agents-md/SKILL.md`](skills/agents-md/SKILL.md) | Write and audit `AGENTS.md` and `CLAUDE.md`. Design or review agent workspaces for apps, monorepos, libraries, Auto Research and multi-agent harnesses. |
 
-## Design Principles Behind `agents-md`
+## Workspace design with `agents-md`
 
-Synthesized from empirical research and production engineering playbooks:
+Use the [workspace guide](skills/agents-md/references/workspace-design.md) to trace a task from its first search to the evidence that verifies it. The named paths are examples. Keep a working layout when a narrower query or a better pointer solves the problem.
 
-- **ETH Zurich SRI Lab** ([*Evaluating AGENTS.md*](https://arxiv.org/abs/2602.11988)) — context files did not generally improve success rates and added 20%+ inference cost; repository overviews did not help. Write only what the agent needs and cannot find itself.
-- **OpenAI Harness Engineering** — give the agent a ~100-line map, not a 1,000-page manual.
-- **Vercel Agent Evals** — passive compressed doc indexes in `AGENTS.md` outperform unprompted on-demand skill lookups.
-- **Anthropic Claude Code Guidelines** — `AGENTS.md`/`CLAUDE.md` is advisory context; enforce zero-exception rules via Hooks/CI/Linters and scope local rules via nested files or `.claude/rules/`.
-- **Anthropic long-running agent harness** ([post](https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents)) — session state lives in a progress file plus git history, not in the instruction file.
-- **Vendor loading rules** (Claude Code, Codex, Gemini CLI docs) — which files each tool really loads, and the setups where a nested `AGENTS.md` is silently ignored.
-- **GitHub & X Practitioner Consensus** (GitHub Blog 2,500+ repo analysis, HumanLayer, Boris Cherny, Andrej Karpathy, Mitchell Hashimoto) + **long-horizon research / multi-agent harness separation** (never hardcode dynamic directions or traces; isolate harness-design and benchmark-execution sandboxes).
+| Request | What the skill checks |
+| --- | --- |
+| Engineering / Vibe Coding | Active implementation, minimal fixture, test command and affected callers |
+| Auto Research | Baseline, effective configuration, comparable inputs, missing outcomes and review state |
+| Both in one repository | Shared source, isolated experiment writes and an explicit path to adopting a result |
+
+Example requests in a client that supports explicit skill mentions:
+
+```text
+$agents-md Audit this workspace read-only. Trace a search ranking bug to its test.
+Show which paths to read, edit or skip, and where the search has to widen.
+
+$agents-md Review the experiment handoff without starting any jobs.
+Which newer outcomes need review? Can we recover the baseline and denominator?
+```
+
+[Worked tutorial with interactive examples (中文 / English)](https://blog.oppenheimer123.xyz/blog/codex-research-workspace/)
+
+## Evidence behind the recommendations
+
+- [Evaluating AGENTS.md, §4.2](https://arxiv.org/html/2602.11988v3) found no significant resolution gain from generated context files on two repair benchmarks. Their mean inference costs rose 20% and 23%. [A PR replay study](https://arxiv.org/html/2601.20404v2) measured lower median runtime on selected repositories but did not comprehensively evaluate correctness. Evaluate both outcomes on your own tasks.
+- [OpenAI harness engineering](https://openai.com/index/harness-engineering/) describes a short project entry point, deeper conditional docs, and separate application instances per worktree.
+- [Vercel’s Next.js evaluation](https://vercel.com/blog/agents-md-outperforms-skills-in-our-agent-evals) found that a compact local documentation index helped on its framework tasks. Keep pointers specific to a verified need.
+- [Anthropic’s long-running agent harness](https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents) uses a progress file and Git history to resume work across context windows.
+
+## Applying these practices
+
+- Check the [cross-tool loading guide](skills/agents-md/references/audit-and-pruning.md#4-cross-tool-loading-behavior) before depending on nested instructions. Enforce hard boundaries with the relevant runtime permissions, hooks or CI checks.
+- For projects that design and benchmark an agent harness, [isolate benchmark execution](skills/agents-md/references/research-and-harness.md) from design notes. An ordinary product with experiments can share code and separate outputs.
+
+Practitioner influences include the GitHub Blog, HumanLayer, Boris Cherny, Andrej Karpathy and Mitchell Hashimoto. Treat these patterns as starting points to verify on your own tasks.
 
 ## Repository Layout
 
@@ -43,10 +67,11 @@ agent-skills/
 ├── README.md
 └── skills/
     └── agents-md/
-        ├── SKILL.md                 # Core workflow & hard invariants (<150 lines)
+        ├── SKILL.md                 # Task routing and verification (<150 lines)
         └── references/
             ├── engineering-templates.md
             ├── research-and-harness.md
+            ├── workspace-design.md
             └── audit-and-pruning.md
 ```
 

@@ -2,6 +2,16 @@
 
 Adapt the matching template to the repository's primary language and verified tooling. Strip any section that adds no non-inferable information.
 
+## Routing a change to its verification
+
+For agent workspace design or noisy searches, follow the [engineering and retrieval checks](workspace-design.md). Derive a short rule only if it resolves an observed ambiguity:
+
+- Trace one request through the effective config, caller, implementation, minimal fixture and test. Pair by feature or mirrored source/test paths where the existing build permits it.
+- Identify generated files and their source. Give the local test command and the condition that widens the check to other packages or end-to-end behavior.
+- In a mixed product/research repo, a trial writes its effective settings and results under a new run ID. A reviewed decision can lead to a separate application change with a regression test.
+
+**Done when** an agent can find the live entry point, identify the permitted write targets and name the verification command from the intended launch directory. Confirm the examples below against the project before adopting them.
+
 ---
 
 ## Archetype A: Web / Backend / Fullstack Application
@@ -28,7 +38,7 @@ Adapt the matching template to the repository's primary language and verified to
 - Before adding or changing third-party API integrations, read `docs/external-apis.md`.
 
 ## Working Contract
-- Surface ambiguity and state assumptions before editing when a change spans more than 3 modules.
+- Surface ambiguity when it affects the public contract, write scope or verification plan.
 - Implement the simplest direct solution; avoid speculative abstractions.
 - Keep diffs surgical: modify only files directly required by the task; leave unrelated code and comments untouched.
 - Verify completion by running the commands above; never report an unrun or interrupted test suite as passing.
@@ -43,7 +53,7 @@ Adapt the matching template to the repository's primary language and verified to
 
 ## Archetype B: Monorepo / Multi-Stack Repository
 
-**Priorities**: keep root `AGENTS.md` **≤ 100 lines** as a pure router; put stack-specific rules inside nested `<pkg>/AGENTS.md` (each with a `CLAUDE.md` shim containing `@AGENTS.md`, or Claude Code will not load it) or `.claude/rules/` path-scoped files; include a compact passive docs index (Vercel pattern) for rapidly changing or non-obvious internal/framework docs.
+**Priorities**: keep root `AGENTS.md` focused on shared commands and package routing. Put stack-specific rules inside nested `<pkg>/AGENTS.md` (each with a `CLAUDE.md` shim containing `@AGENTS.md`, or Claude Code will not load it) or `.claude/rules/` path-scoped files; include a compact passive docs index (Vercel pattern) for rapidly changing or non-obvious internal/framework docs.
 
 ```markdown
 # AGENTS.md
